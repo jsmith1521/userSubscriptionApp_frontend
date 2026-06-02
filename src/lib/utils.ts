@@ -1,8 +1,8 @@
-import { redirect } from "next/navigation";
+// import { redirect } from "next/navigation";
 
 import axios, { type AxiosResponse } from "axios";
 import { clsx, type ClassValue } from "clsx";
-import { SignJWT, jwtVerify, JWTPayload } from "jose";
+import { SignJWT, JWTPayload, decodeJwt } from "jose";
 import { twMerge } from "tailwind-merge";
 
 import { deleteCookie, getCookie } from "@/actions/cookies";
@@ -18,14 +18,12 @@ export async function encrypt(payload: JWTPayload) {
   return await new SignJWT(payload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("10 sec from now")
+    .setExpirationTime("48 hours from now")
     .sign(key);
 }
 
 export async function decrypt(input: string): Promise<JWTPayload> {
-  const { payload } = await jwtVerify(input, key, {
-    algorithms: ["HS256"],
-  });
+  const payload = decodeJwt(input);
   return payload;
 }
 
@@ -136,7 +134,70 @@ export async function getUsersWithAddressesAndSubscriptions() {
     });
 }
 
-function checkResults(results: AxiosResponse) {
+export async function getUserWithAddressesAndSubscriptions(id: string) {
+  return axios
+    .get(
+      `http://127.0.0.1:8000/api/get-user-with-addresses-and-subscriptions/${id}`,
+      {
+        params: {
+          api_access_key: process.env.API_ACCESS_KEY,
+        },
+      },
+    )
+    .then((response: AxiosResponse) => {
+      const results = checkResults(response);
+      if (results === true) {
+        console.log({ user: response.data });
+        return { user: response.data };
+      }
+      return "Failed to fetch user";
+    });
+}
+
+export async function deleteUser(userId: string) {
+  const headers = {
+    "Content-Type": "application/json",
+  };
+
+  // Request body (data to send)
+  const requestBody = {
+    api_access_key: process.env.API_ACCESS_KEY, // Send the task ID to delete
+    userId: userId,
+  };
+  axios
+    .delete(`http://127.0.0.1:8000/api/user/delete`, {
+      headers: headers,
+      data: requestBody,
+    })
+    .then((response: AxiosResponse) => {
+      const results = checkResults(response);
+      if (results) {
+        return true;
+      }
+      return false;
+    });
+}
+
+export async function getStreamApps() {
+  return axios
+    .get("http://127.0.0.1:8000/api/get-streamapps", {
+      params: {
+        api_access_key: process.env.API_ACCESS_KEY,
+      },
+    })
+    .then((response: AxiosResponse) => {
+      const results = checkResults(response);
+      if (results === true) {
+        return { streamApps: response.data };
+      }
+      return "Failed to fetch stream apps";
+    })
+    .catch((error) => {
+      return error;
+    });
+}
+
+export function checkResults(results: AxiosResponse) {
   if (results.status === 200) {
     return true;
   }

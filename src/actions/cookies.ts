@@ -49,5 +49,5 @@ export async function updateCookie(request: NextRequest) {
 
 export async function deleteCookie() {
   const cookieStore = await cookies();
-  cookieStore.set("session", "", { expires: new Date(0) });
+  cookieStore.delete("session");
 }

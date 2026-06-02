@@ -13,10 +13,10 @@ import { Input } from "@/components/ui/input";
 import { login } from "@/lib/utils";
 
 const Login = async () => {
-  const cookies = getCookie();
-  if (await cookies) {
-    redirect("/home");
-  }
+  // const cookies = getCookie();
+  // if (await cookies) {
+  //   redirect("/home");
+  // }
   return (
     <Background>
       <section className="py-28 lg:pt-44 lg:pb-32">
@@ -76,11 +76,11 @@ const Login = async () => {
                       </a>
                     </div>
                     <Button type="submit" className="mt-2 w-full">
-                      Create an account
+                      Login
                     </Button>
                     <Button variant="outline" className="w-full">
                       <FcGoogle className="mr-2 size-5" />
-                      Sign up with Google
+                      Login with Google
                     </Button>
                   </div>
                 </form>

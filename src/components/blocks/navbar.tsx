@@ -4,11 +4,11 @@ import { useState } from "react";
 
 import Image from "next/image";
 import Link from "next/link";
-import { redirect, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 import { ChevronRight, Github } from "lucide-react";
 
-import { checkLoginStatus } from "@/actions/cookies";
+import { checkLoginStatus, getCookie } from "@/actions/cookies";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,7 +19,7 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
-import { cn, logout } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 const ITEMS = [
   {
@@ -42,13 +42,48 @@ const ITEMS = [
   { label: "About Us", href: "/about" },
   { label: "Pricing", href: "/pricing" },
   { label: "FAQ", href: "/faq" },
-  { label: "Contact", href: "/contact" },
+];
+
+const ITEMSLOGGEDIN = [
+  {
+    label: "Home",
+    href: "/home",
+  },
+  {
+    label: "Users",
+    href: "/users",
+  },
+  {
+    label: "Stream Apps",
+    href: "/stream-apps",
+  },
+  {
+    label: "Add Stream Apps",
+    href: "/add-stream-apps",
+  },
+  {
+    label: "Add User",
+    href: "/add-user",
+  },
+  {
+    label: "Contact",
+    href: "/contact",
+  },
 ];
 
 export const GetTheState = () => {
   const [isDisplayLogin, setIsDisplayLogin] = useState(false);
   return { isDisplayLogin, setIsDisplayLogin };
 };
+
+export const session = async () => {
+  const session = await getCookie();
+  if (session) {
+    return true;
+  }
+  return false;
+};
+
 export const checkLoginStatusResults = async () => {
   const currentState = GetTheState();
   const checkLoginStatusVariable = await checkLoginStatus;
@@ -63,12 +98,36 @@ export const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const pathname = usePathname();
+  let isLoggedInNav = false;
+  let isLoggedOutNav = false;
+  if (
+    pathname === "/" ||
+    pathname === "/signup" ||
+    pathname === "/login" ||
+    pathname === "/logout" ||
+    pathname === "/about" ||
+    pathname === "/pricing" ||
+    pathname === "/faq"
+  ) {
+    isLoggedInNav = true;
+  }
 
-  // const isDisplayLogin = checkLoginStatusResults();
+  if (
+    pathname !== "/" &&
+    pathname !== "/signup" &&
+    pathname !== "/login" &&
+    pathname !== "/logout" &&
+    pathname !== "/about" &&
+    pathname !== "/pricing" &&
+    pathname !== "/faq"
+  ) {
+    isLoggedOutNav = true;
+  }
+
   return (
     <section
       className={cn(
-        "bg-background/70 absolute left-1/2 z-50 w-[min(90%,700px)] -translate-x-1/2 rounded-4xl border backdrop-blur-md transition-all duration-300",
+        "bg-background/70 absolute left-1/2 z-50 w-[min(90%,800px)] -translate-x-1/2 rounded-4xl border backdrop-blur-md transition-all duration-300",
         "top-5 lg:top-12",
       )}
     >
@@ -86,10 +145,53 @@ export const Navbar = () => {
         {/* Desktop Navigation */}
         <NavigationMenu className="max-lg:hidden">
           <NavigationMenuList>
-            {pathname !== "/" &&
-              pathname !== "/login" &&
-              pathname !== "/signup" &&
+            {isLoggedInNav &&
               ITEMS.map((link) =>
+                link.dropdownItems ? (
+                  <NavigationMenuItem key={link.label} className="">
+                    <NavigationMenuTrigger className="data-[state=open]:bg-accent/50 bg-transparent! px-1.5">
+                      {link.label}
+                    </NavigationMenuTrigger>
+                    <NavigationMenuContent>
+                      <ul className="w-[400px] space-y-2 p-4">
+                        {link.dropdownItems.map((item) => (
+                          <li key={item.title}>
+                            <NavigationMenuLink asChild>
+                              <Link
+                                href={item.href}
+                                className="group hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex items-center gap-4 rounded-md p-3 leading-none no-underline outline-hidden transition-colors select-none"
+                              >
+                                <div className="space-y-1.5 transition-transform duration-300 group-hover:translate-x-1">
+                                  <div className="text-sm leading-none font-medium">
+                                    {item.title}
+                                  </div>
+                                  <p className="text-muted-foreground line-clamp-2 text-sm leading-snug">
+                                    {item.description}
+                                  </p>
+                                </div>
+                              </Link>
+                            </NavigationMenuLink>
+                          </li>
+                        ))}
+                      </ul>
+                    </NavigationMenuContent>
+                  </NavigationMenuItem>
+                ) : (
+                  <NavigationMenuItem key={link.label} className="">
+                    <Link
+                      href={link.href}
+                      className={cn(
+                        "relative bg-transparent px-1.5 text-sm font-medium transition-opacity hover:opacity-75",
+                        pathname === link.href && "text-muted-foreground",
+                      )}
+                    >
+                      {link.label}
+                    </Link>
+                  </NavigationMenuItem>
+                ),
+              )}
+            {isLoggedOutNav &&
+              ITEMSLOGGEDIN.map((link) =>
                 link.dropdownItems ? (
                   <NavigationMenuItem key={link.label} className="">
                     <NavigationMenuTrigger className="data-[state=open]:bg-accent/50 bg-transparent! px-1.5">
@@ -139,34 +241,20 @@ export const Navbar = () => {
         {/* Auth Buttons */}
         <div className="flex items-center gap-2.5">
           <ThemeToggle />
-          {/* {(isDisplayLogin && ( */}
-          <Link href="/login" className="max-lg:hidden">
-            <Button variant="outline">
-              <span className="relative z-10">Login</span>
-            </Button>
-          </Link>
-          {/* )) ||
-            (!isDisplayLogin && ( */}
-          {/* <form
-                action={async () => {
-                  const results = await logout();
-                  if (results?.success) redirect("/");
-                }}
-              >
-                <Link href="" className="max-lg:hidden">
-                  <Button variant="outline">
-                    <span className="relative z-10">Logout</span>
-                  </Button>
-                </Link>
-              </form>
-            ))} */}
-          <a
-            href="https://github.com/shadcnblocks/mainline-nextjs-template"
-            className="text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <Github className="size-4" />
-            <span className="sr-only">GitHub</span>
-          </a>
+          {(!session || isLoggedInNav) && (
+            <Link href="/login" className="max-lg:hidden">
+              <Button variant="outline">
+                <span className="relative z-10">Login</span>
+              </Button>
+            </Link>
+          )}
+          {isLoggedOutNav && (
+            <Link href="/logout" className="max-lg:hidden">
+              <Button variant="outline">
+                <span className="relative z-10">Logout</span>
+              </Button>
+            </Link>
+          )}
 
           {/* Hamburger Menu Button (Mobile Only) */}
           <button
@@ -202,72 +290,140 @@ export const Navbar = () => {
         )}
       >
         <nav className="divide-border flex flex-1 flex-col divide-y">
-          {ITEMS.map((link) =>
-            link.dropdownItems ? (
-              <div key={link.label} className="py-4 first:pt-0 last:pb-0">
-                <button
-                  onClick={() =>
-                    setOpenDropdown(
-                      openDropdown === link.label ? null : link.label,
-                    )
-                  }
-                  className="text-primary flex w-full items-center justify-between text-base font-medium"
-                >
-                  {link.label}
-                  <ChevronRight
+          {isLoggedInNav &&
+            ITEMS.map((link) =>
+              link.dropdownItems ? (
+                <div key={link.label} className="py-4 first:pt-0 last:pb-0">
+                  <button
+                    onClick={() =>
+                      setOpenDropdown(
+                        openDropdown === link.label ? null : link.label,
+                      )
+                    }
+                    className="text-primary flex w-full items-center justify-between text-base font-medium"
+                  >
+                    {link.label}
+                    <ChevronRight
+                      className={cn(
+                        "size-4 transition-transform duration-200",
+                        openDropdown === link.label ? "rotate-90" : "",
+                      )}
+                    />
+                  </button>
+                  <div
                     className={cn(
-                      "size-4 transition-transform duration-200",
-                      openDropdown === link.label ? "rotate-90" : "",
+                      "overflow-hidden transition-all duration-300",
+                      openDropdown === link.label
+                        ? "mt-4 max-h-[1000px] opacity-100"
+                        : "max-h-0 opacity-0",
                     )}
-                  />
-                </button>
-                <div
-                  className={cn(
-                    "overflow-hidden transition-all duration-300",
-                    openDropdown === link.label
-                      ? "mt-4 max-h-[1000px] opacity-100"
-                      : "max-h-0 opacity-0",
-                  )}
-                >
-                  <div className="bg-muted/50 space-y-3 rounded-lg p-4">
-                    {link.dropdownItems.map((item) => (
-                      <Link
-                        key={item.title}
-                        href={item.href}
-                        className="group hover:bg-accent block rounded-md p-2 transition-colors"
-                        onClick={() => {
-                          setIsMenuOpen(false);
-                          setOpenDropdown(null);
-                        }}
-                      >
-                        <div className="transition-transform duration-200 group-hover:translate-x-1">
-                          <div className="text-primary font-medium">
-                            {item.title}
-                          </div>
+                  >
+                    <div className="bg-muted/50 space-y-3 rounded-lg p-4">
+                      {link.dropdownItems.map((item) => (
+                        <Link
+                          key={item.title}
+                          href={item.href}
+                          className="group hover:bg-accent block rounded-md p-2 transition-colors"
+                          onClick={() => {
+                            setIsMenuOpen(false);
+                            setOpenDropdown(null);
+                          }}
+                        >
+                          <div className="transition-transform duration-200 group-hover:translate-x-1">
+                            <div className="text-primary font-medium">
+                              {item.title}
+                            </div>
 
-                          <p className="text-muted-foreground mt-1 text-sm">
-                            {item.description}
-                          </p>
-                        </div>
-                      </Link>
-                    ))}
+                            <p className="text-muted-foreground mt-1 text-sm">
+                              {item.description}
+                            </p>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ) : (
-              <Link
-                key={link.label}
-                href={link.href}
-                className={cn(
-                  "text-primary hover:text-primary/80 py-4 text-base font-medium transition-colors first:pt-0 last:pb-0",
-                  pathname === link.href && "text-muted-foreground",
-                )}
-                onClick={() => setIsMenuOpen(false)}
-              >
-                {link.label}
-              </Link>
-            ),
-          )}
+              ) : (
+                <Link
+                  key={link.label}
+                  href={link.href}
+                  className={cn(
+                    "text-primary hover:text-primary/80 py-4 text-base font-medium transition-colors first:pt-0 last:pb-0",
+                    pathname === link.href && "text-muted-foreground",
+                  )}
+                  onClick={() => setIsMenuOpen(false)}
+                >
+                  {link.label}
+                </Link>
+              ),
+            )}
+          {isLoggedOutNav &&
+            ITEMSLOGGEDIN.map((link) =>
+              link.dropdownItems ? (
+                <div key={link.label} className="py-4 first:pt-0 last:pb-0">
+                  <button
+                    onClick={() =>
+                      setOpenDropdown(
+                        openDropdown === link.label ? null : link.label,
+                      )
+                    }
+                    className="text-primary flex w-full items-center justify-between text-base font-medium"
+                  >
+                    {link.label}
+                    <ChevronRight
+                      className={cn(
+                        "size-4 transition-transform duration-200",
+                        openDropdown === link.label ? "rotate-90" : "",
+                      )}
+                    />
+                  </button>
+                  <div
+                    className={cn(
+                      "overflow-hidden transition-all duration-300",
+                      openDropdown === link.label
+                        ? "mt-4 max-h-[1000px] opacity-100"
+                        : "max-h-0 opacity-0",
+                    )}
+                  >
+                    <div className="bg-muted/50 space-y-3 rounded-lg p-4">
+                      {link.dropdownItems.map((item) => (
+                        <Link
+                          key={item.title}
+                          href={item.href}
+                          className="group hover:bg-accent block rounded-md p-2 transition-colors"
+                          onClick={() => {
+                            setIsMenuOpen(false);
+                            setOpenDropdown(null);
+                          }}
+                        >
+                          <div className="transition-transform duration-200 group-hover:translate-x-1">
+                            <div className="text-primary font-medium">
+                              {item.title}
+                            </div>
+
+                            <p className="text-muted-foreground mt-1 text-sm">
+                              {item.description}
+                            </p>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <Link
+                  key={link.label}
+                  href={link.href}
+                  className={cn(
+                    "text-primary hover:text-primary/80 py-4 text-base font-medium transition-colors first:pt-0 last:pb-0",
+                    pathname === link.href && "text-muted-foreground",
+                  )}
+                  onClick={() => setIsMenuOpen(false)}
+                >
+                  {link.label}
+                </Link>
+              ),
+            )}
         </nav>
       </div>
     </section>

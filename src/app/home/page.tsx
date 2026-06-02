@@ -1,10 +1,14 @@
+import Link from "next/link";
+
 import { Background } from "@/components/background";
+import confirmation from "@/components/confirmation";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -30,7 +34,7 @@ export default async function AccordionCard() {
         <div className="container">
           <div className="space-y-4 text-center">
             <h2 className="text-2xl tracking-tight md:text-4xl lg:text-5xl">
-              Users
+              Home Dashboard
             </h2>
             <p className="text-muted-foreground mx-auto max-w-xl leading-snug text-balance">
               Click the button below to view all users in the database. This is
@@ -42,7 +46,7 @@ export default async function AccordionCard() {
             {/* <pre>{JSON.stringify(users, null, 2)}</pre>; */}
             <Card>
               <CardHeader>
-                <CardTitle>User Information</CardTitle>
+                <CardTitle>Home Dashboard</CardTitle>
                 <CardDescription>
                   A users information including their email, first name, and
                   last name, subscribed plan, and when they signed up.
@@ -57,13 +61,13 @@ export default async function AccordionCard() {
                       </AccordionTrigger>
                       <AccordionContent>
                         <p>
-                          <strong>Email:</strong> {user.email}
+                          <strong>Email: </strong> {user.email}
                         </p>
                         <p>
-                          <strong>Date of Birth:</strong> {user.dob}
+                          <strong>Date of Birth: </strong> {user.dob}
                         </p>
                         <p>
-                          <strong>Gender:</strong>{" "}
+                          <strong>Gender: </strong>{" "}
                           {user.gender === "m"
                             ? "Male"
                             : user.gender === "f"
@@ -71,38 +75,51 @@ export default async function AccordionCard() {
                               : "Other"}
                         </p>
                         <p>
-                          <strong>streetAddress:</strong> {user.streetAddress}
+                          <strong>streetAddress: </strong> {user.streetAddress}
                         </p>
                         <p>
-                          <strong>Apt/Suit Number:</strong>{" "}
+                          <strong>Apt/Suit Number: </strong>{" "}
                           {user.streetAddress2}
                         </p>
                         <p>
-                          <strong>city:</strong> {user.city}
+                          <strong>city: </strong> {user.city}
                         </p>
                         <p>
-                          <strong>state:</strong> {user.state}
+                          <strong>state: </strong> {user.state}
                         </p>
                         <p>
-                          <strong>postalCode:</strong> {user.postalCode}
+                          <strong>postalCode: </strong> {user.zipcode}
                         </p>
                         <p>
-                          <strong>Account created:</strong> {user.created_at}
+                          <strong>Account created: </strong> {user.created_at}
                         </p>
                         <p>
-                          <strong>Subscribed Stream App Name:</strong>
-                          {user.streamAppId}
+                          <strong>Subscribed Stream App Name: </strong>
+                          {user.streamAppName ? user.streamAppName : "N/A"}
                         </p>
                         <p>
-                          <strong>Subscribed Stream App Active:</strong>
+                          <strong>Subscribed Stream App URL: </strong>
+                          {user.url ? user.url : "N/A"}
+                        </p>
+                        <p>
+                          <strong>Subscribed Stream App Active: </strong>
                           {user.activeSubscription === 1 ? "Yes" : "No"}
                         </p>
                         <p>
-                          <strong>Subscribed Stream App Active Date:</strong>
+                          <strong>Subscribed Stream App Active Date: </strong>
                           {user.activeSubscriptionActiveDate
                             ? user.activeSubscriptionActiveDate
                             : "N/A"}
                         </p>
+                        <Link
+                          href={`/edit-user/${user.id}`}
+                          className="max-lg:hidden"
+                        >
+                          <Button variant="outline">
+                            <span className="relative z-10">Edit User</span>
+                          </Button>
+                        </Link>
+                        <confirmation />
                       </AccordionContent>
                     </AccordionItem>
                   ))}
